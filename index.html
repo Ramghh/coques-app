@@ -1259,8 +1259,9 @@ mark.hl{background:rgba(255,122,0,.3);border-radius:3px;color:inherit}
         </select>
       </div>
       <div><label>Carte utilisée</label>
-        <select id="aCarte"><option value="">— Carte —</option></select>
+        <select id="aCarte" onchange="updateDeviseField('aCarte','aDeviseWrap','aDeviseLabel')"><option value="">— Carte —</option></select>
       </div>
+      <div id="aDeviseWrap" style="display:none"><label id="aDeviseLabel">Montant débité</label><input type="number" id="aMontantDevise" placeholder="0.00" step="0.01"></div>
       <div class="form-full"><label>Notes</label>
         <input type="text" id="aNotes" placeholder="Commande AliExpress #123...">
       </div>
@@ -1298,6 +1299,8 @@ mark.hl{background:rgba(255,122,0,.3);border-radius:3px;color:inherit}
       <div class="form-full"><label>Note (optionnel)</label>
         <input type="text" id="spnNote" placeholder="Facebook Ads, campagne octobre...">
       </div>
+      <div><label>Carte utilisée</label><select id="spnCarte" onchange="updateDeviseField('spnCarte','spnDeviseWrap','spnDeviseLabel')"><option value="">— Carte —</option></select></div>
+      <div id="spnDeviseWrap" style="display:none"><label id="spnDeviseLabel">Montant débité</label><input type="number" id="spnMontantDevise" placeholder="0.00" step="0.01"></div>
     </div>
     <button class="btn-add" onclick="submitSponsoring()" style="background:linear-gradient(135deg,#d97706,#f59e0b)">📢 Enregistrer la dépense</button>
   </div>
@@ -1938,6 +1941,8 @@ mark.hl{background:rgba(255,122,0,.3);border-radius:3px;color:inherit}
     <div style="display:flex;flex-direction:column;gap:12px">
       <div><label>Label de la carte</label><input type="text" id="carteLabel" placeholder="ex: Carte Avril" style="margin-top:5px"></div>
       <div><label>Montant chargé (DT)</label><input type="number" id="carteMontant" placeholder="500.000" step="0.001" style="margin-top:5px"></div>
+      <div><label>Devise de la carte</label><select id="carteDevise" style="margin-top:5px;width:100%"><option value="">— Aucune —</option><option value="EUR">€ Euro</option><option value="USD">$ Dollar</option></select></div>
+      <div><label>Solde initial (dans la devise)</label><input type="number" id="carteSolde" placeholder="100" step="0.01" style="margin-top:5px"><div style="font-size:11px;color:var(--muted);margin-top:4px">Carte déjà utilisée ? Mets le solde actuel.</div></div>
       <div><label>Date</label><input type="date" id="carteDate" style="margin-top:5px"></div>
     </div>
     <div class="modal-btns">
@@ -1956,11 +1961,72 @@ mark.hl{background:rgba(255,122,0,.3);border-radius:3px;color:inherit}
     <div style="display:flex;flex-direction:column;gap:12px">
       <div><label>Label de la carte</label><input type="text" id="editCarteLabel" placeholder="ex: Carte Avril" style="margin-top:5px"></div>
       <div><label>Montant chargé (DT)</label><input type="number" id="editCarteMontant" placeholder="500.000" step="0.001" style="margin-top:5px"></div>
+      <div><label>Devise de la carte</label><select id="editCarteDevise" style="margin-top:5px;width:100%"><option value="">— Aucune —</option><option value="EUR">€ Euro</option><option value="USD">$ Dollar</option></select></div>
+      <div><label>Solde initial (dans la devise)</label><input type="number" id="editCarteSolde" placeholder="100" step="0.01" style="margin-top:5px"><div style="font-size:11px;color:var(--muted);margin-top:4px">Carte déjà utilisée ? Mets le solde actuel.</div></div>
       <div><label>Date</label><input type="date" id="editCarteDate" style="margin-top:5px"></div>
     </div>
     <div class="modal-btns">
       <button class="btn-cancel" onclick="closeEditCarteModal()">Annuler</button>
       <button class="btn-save" onclick="saveEditCarte()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL MODIFIER ACHAT -->
+<div class="modal-overlay" id="editAchatModal">
+  <div class="modal">
+    <div class="modal-title">✏️ Modifier l'achat</div>
+    <input type="hidden" id="eaId">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div><label>Date</label><input type="date" id="eaDate" style="margin-top:5px"></div>
+      <div><label>Produit</label><input type="text" id="eaProduit" style="margin-top:5px"></div>
+      <div><label>Modèle Téléphone</label><input type="text" id="eaModel" style="margin-top:5px"></div>
+      <div><label>Quantité</label><input type="number" id="eaQty" min="1" style="margin-top:5px"></div>
+      <div><label>Prix unitaire (DT)</label><input type="number" id="eaPrix" step="0.001" style="margin-top:5px"></div>
+      <div><label>Frais livraison (DT)</label><input type="number" id="eaLivraison" step="0.001" style="margin-top:5px"></div>
+      <div><label>Fournisseur</label><select id="eaFourn" style="margin-top:5px;width:100%" onchange="filterCartesByFourn(this.value,'eaCarte')"><option value="">— Fournisseur —</option></select></div>
+      <div><label>Carte utilisée</label><select id="eaCarte" style="margin-top:5px;width:100%" onchange="updateDeviseField('eaCarte','eaDeviseWrap','eaDeviseLabel')"><option value="">— Carte —</option></select></div>
+      <div id="eaDeviseWrap" style="display:none"><label id="eaDeviseLabel">Montant débité</label><input type="number" id="eaMontantDevise" step="0.01" style="margin-top:5px"></div>
+      <div><label>Notes</label><input type="text" id="eaNotes" style="margin-top:5px"></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeEditAchat()">Annuler</button>
+      <button class="btn-save" onclick="saveEditAchat()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VÉRIFIER LE SOLDE D'UNE CARTE -->
+<div class="modal-overlay" id="verifModal">
+  <div class="modal">
+    <div class="modal-title">✔️ Vérifier le solde</div>
+    <input type="hidden" id="verifCarteId">
+    <div id="verifInfo" style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.6"></div>
+    <div><label id="verifLabel">Solde réel de la carte</label><input type="number" id="verifMontant" step="0.01" placeholder="28.00" oninput="updateVerifPreview()" style="margin-top:5px"></div>
+    <div id="verifPreview" style="font-size:13px;margin-top:10px;min-height:18px"></div>
+    <div id="verifHistory" style="margin-top:12px"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeVerifModal()">Annuler</button>
+      <button class="btn-save" onclick="saveVerif()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL MODIFIER SPONSORING -->
+<div class="modal-overlay" id="editSpnModal">
+  <div class="modal">
+    <div class="modal-title">✏️ Modifier la dépense sponsoring</div>
+    <input type="hidden" id="esId">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div><label>Date</label><input type="date" id="esDate" style="margin-top:5px"></div>
+      <div><label>Montant (DT)</label><input type="number" id="esMontant" step="0.001" style="margin-top:5px"></div>
+      <div><label>Note</label><input type="text" id="esNote" style="margin-top:5px"></div>
+      <div><label>Carte utilisée</label><select id="esCarte" style="margin-top:5px;width:100%" onchange="updateDeviseField('esCarte','esDeviseWrap','esDeviseLabel')"><option value="">— Carte —</option></select></div>
+      <div id="esDeviseWrap" style="display:none"><label id="esDeviseLabel">Montant débité</label><input type="number" id="esMontantDevise" step="0.01" style="margin-top:5px"></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeEditSpn()">Annuler</button>
+      <button class="btn-save" onclick="saveEditSpn()">💾 Enregistrer</button>
     </div>
   </div>
 </div>
@@ -3350,8 +3416,8 @@ function saveAchats(){ localStorage.setItem('flousFlowAchats',JSON.stringify(ach
 
 // ── SPONSORING ───────────────────────────────────────────────────────────
 function saveSponsoring(){ localStorage.setItem('flousFlowSponsoring',JSON.stringify(sponsoring)); localStorage.setItem('flousFlowLastSave', Date.now()); scheduleFirestoreSync(); }
-function addSponsoring(date,montant,note){
-  sponsoring.push({id:'spn_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), date:date, montant:parseFloat(montant)||0, note:note||''});
+function addSponsoring(date,montant,note,carteId,montantDevise){
+  sponsoring.push({id:'spn_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), date:date, montant:parseFloat(montant)||0, note:note||'', carteId:carteId||'', montantDevise:parseFloat(montantDevise)||0});
   saveSponsoring();
 }
 function deleteSponsoring(id){
@@ -3362,15 +3428,200 @@ function deleteSponsoring(id){
 function sponsoringTotal(startDate,endDate){
   return sponsoring.filter(s=>s.date && s.date>=startDate && s.date<=endDate).reduce((a,s)=>a+s.montant,0);
 }
+// ── SOLDE DES CARTES (devise) ──────────────────────────────────────────────
+function devSym(c){ return ({EUR:'€',USD:'$'})[c&&c.devise]||''; }
+function carteLastVerif(c){ const vs=(c&&c.verifs)||[]; return vs.length?vs[vs.length-1]:null; }
+// Base de calcul : dernier solde vérifié s'il existe, sinon le solde initial
+function carteBaseSolde(c){ const v=carteLastVerif(c); return v?(parseFloat(v.montant)||0):(parseFloat(c.solde)||0); }
+function carteHasSolde(c){ return !!(c&&c.devise&&(parseFloat(c.solde)>0||carteLastVerif(c))); }
+function opTs(x){
+  if(typeof x.id==='number') return x.id;
+  const m=String(x.id||'').match(/^spn_(\d+)_/);
+  return m?parseInt(m[1],10):0;
+}
+// Une opération compte après la vérification si elle est datée après, ou datée le même jour mais saisie après
+function opAfter(x,v){
+  if(!v) return true;
+  const ts=opTs(x);
+  const d=x.date||(ts?new Date(ts).toISOString().slice(0,10):'');
+  if(d>v.date) return true;
+  if(d<v.date) return false;
+  return ts>v.ts;
+}
+function carteDevSpent(c){
+  const v=carteLastVerif(c);
+  const a=achats.filter(x=>x.carteId===c.id&&opAfter(x,v)).reduce((s,x)=>s+(parseFloat(x.montantDevise)||0),0);
+  const sp=(typeof sponsoring!=='undefined'?sponsoring:[]).filter(x=>x.carteId===c.id&&opAfter(x,v)).reduce((s,x)=>s+(parseFloat(x.montantDevise)||0),0);
+  return {achats:a,sponsoring:sp,total:a+sp};
+}
+function carteSoldeRestant(c){ return carteBaseSolde(c)-carteDevSpent(c).total; }
+function carteResteTxt(c){
+  if(!carteHasSolde(c)) return '';
+  return ' · reste '+carteSoldeRestant(c).toFixed(2)+' '+devSym(c);
+}
+function fmtDateFr(d){ if(!d) return '—'; const p=String(d).split('-'); return p.length===3?p[2]+'/'+p[1]:d; }
+function carteSoldeHTML(c,compact){
+  if(!c||!c.devise) return '';
+  const f1=compact?'10px':'11px', f2=compact?'13px':'16px';
+  const btn=`<button onclick="openVerifModal('${c.id}')" style="margin-top:8px;width:100%;padding:${compact?'6px':'8px'};background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);color:var(--green);border-radius:8px;font-size:${compact?'11px':'13px'};font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif">✔️ Vérifier le solde</button>`;
+  const pad=compact?'7px 9px':'10px 12px', mt=compact?6:10;
+  if(!carteHasSolde(c)){
+    return `<div style="margin-top:${mt}px;background:var(--surface2);border-radius:10px;padding:${pad}">
+      <div style="font-size:${f1};color:var(--muted)">💳 Solde non défini (${devSym(c)})</div>${btn}
+    </div>`;
+  }
+  const v=carteLastVerif(c), base=carteBaseSolde(c), sp=carteDevSpent(c), reste=base-sp.total;
+  const ref=(parseFloat(c.solde)||0)>0?parseFloat(c.solde):base;
+  const pct=ref>0?Math.max(0,Math.min(100,reste/ref*100)):0;
+  const col=reste<0?'var(--red)':pct<20?'var(--yellow)':'var(--green)';
+  const s=devSym(c);
+  const baseTxt=v?('✔️ Vérifié '+base.toFixed(2)+' '+s+' ('+fmtDateFr(v.date)+') · depuis'):('Initial '+base.toFixed(2)+' '+s);
+  let ecartTxt='';
+  if(v&&v.ecart!==null&&v.ecart!==undefined){
+    const e=v.ecart, d=fmtDateFr(v.date);
+    if(e>0.009) ecartTxt=`<div style="font-size:${f1};color:var(--red);margin-top:4px">⚠️ Non expliqué (vérif du ${d}) : ${e.toFixed(2)} ${s}</div>`;
+    else if(e<-0.009) ecartTxt=`<div style="font-size:${f1};color:var(--yellow);margin-top:4px">ℹ️ Vérif du ${d} : +${(-e).toFixed(2)} ${s} de plus que prévu</div>`;
+    else ecartTxt=`<div style="font-size:${f1};color:var(--green);margin-top:4px">✅ Vérif du ${d} : tout concorde</div>`;
+    const vs=c.verifs||[];
+    if(vs.length>1){
+      const tot=vs.reduce((a,x)=>a+(x.ecart||0),0);
+      if(Math.abs(tot)>0.009) ecartTxt+=`<div style="font-size:${f1};color:var(--muted);margin-top:2px">Total cumulé non expliqué : ${tot.toFixed(2)} ${s}</div>`;
+    }
+  }
+  return `<div style="margin-top:${mt}px;background:var(--surface2);border-radius:10px;padding:${pad}">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:${f1};color:var(--muted);text-transform:uppercase;letter-spacing:.6px">💳 Solde restant</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:${f2};color:${col}">${reste.toFixed(2)} ${s}</span>
+    </div>
+    <div style="height:${compact?4:6}px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:5px"><div style="height:100%;width:${pct}%;background:${col};border-radius:4px"></div></div>
+    <div style="font-size:${f1};color:var(--muted);margin-top:4px">${baseTxt} · Achats −${sp.achats.toFixed(2)} · Sponsoring −${sp.sponsoring.toFixed(2)}</div>
+    ${ecartTxt}${btn}
+  </div>`;
+}
+
+// ── VÉRIFIER LE SOLDE D'UNE CARTE (point de référence) ────────────────────
+function _verifFind(carteId){
+  const f=fourns.find(x=>(x.cartes||[]).some(c=>c.id===carteId)); if(!f) return {};
+  return {f,c:f.cartes.find(x=>x.id===carteId)};
+}
+function openVerifModal(carteId){
+  const {c}=_verifFind(carteId); if(!c) return;
+  document.getElementById('verifCarteId').value=carteId;
+  document.getElementById('verifMontant').value='';
+  document.getElementById('verifLabel').textContent='Solde réel de la carte ('+devSym(c)+')';
+  document.getElementById('verifInfo').innerHTML='💳 <b>'+c.label+'</b><br>'+(carteHasSolde(c)
+    ?'Solde calculé actuellement : <b>'+carteSoldeRestant(c).toFixed(2)+' '+devSym(c)+'</b>'
+    :'Pas de solde de départ : cette vérification sera le point de départ.');
+  document.getElementById('verifPreview').innerHTML='';
+  const vs=(c.verifs||[]).slice().reverse().slice(0,5);
+  document.getElementById('verifHistory').innerHTML=vs.length
+    ?'<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">Dernières vérifications</div>'
+      +vs.map(x=>`<div style="font-size:12px;display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)"><span>${fmtDateFr(x.date)} · ${(+x.montant).toFixed(2)} ${devSym(c)}</span><span style="color:${(x.ecart>0.009)?'var(--red)':'var(--muted)'}">${(x.ecart===null||x.ecart===undefined)?'départ':(x.ecart>0.009?'non expliqué '+x.ecart.toFixed(2):(x.ecart<-0.009?'+'+(-x.ecart).toFixed(2)+' en plus':'OK'))}</span></div>`).join('')
+      +`<button onclick="deleteLastVerif()" style="margin-top:8px;width:100%;padding:7px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:var(--red);border-radius:8px;font-size:12px;cursor:pointer;font-family:'Outfit',sans-serif">🗑️ Supprimer la dernière vérification</button>`
+    :'';
+  document.getElementById('verifModal').classList.add('open');
+}
+function closeVerifModal(){ document.getElementById('verifModal').classList.remove('open'); }
+function updateVerifPreview(){
+  const {c}=_verifFind(document.getElementById('verifCarteId').value);
+  const pv=document.getElementById('verifPreview'); if(!c||!pv) return;
+  const val=parseFloat(document.getElementById('verifMontant').value);
+  if(isNaN(val)||!carteHasSolde(c)){ pv.innerHTML=''; return; }
+  const e=carteSoldeRestant(c)-val, s=devSym(c);
+  pv.innerHTML=e>0.009?`<span style="color:var(--red)">⚠️ Non expliqué : ${e.toFixed(2)} ${s}</span>`
+    :e<-0.009?`<span style="color:var(--yellow)">ℹ️ ${(-e).toFixed(2)} ${s} de plus que prévu</span>`
+    :`<span style="color:var(--green)">✅ Tout concorde</span>`;
+}
+function saveVerif(){
+  const {c}=_verifFind(document.getElementById('verifCarteId').value); if(!c) return;
+  const val=parseFloat(document.getElementById('verifMontant').value);
+  if(isNaN(val)||val<0){showToast('⚠️ Entrez le solde réel',true);return;}
+  const attendu=carteHasSolde(c)?carteSoldeRestant(c):null;
+  const ecart=attendu===null?null:attendu-val;
+  c.verifs=(c.verifs||[]).concat([{montant:val,date:localDateStr(new Date()),ts:Date.now(),attendu:attendu,ecart:ecart}]);
+  save(); closeVerifModal(); renderFournTab(); renderFournList(); refreshFournSelects();
+  if(document.getElementById('sponsoringList')) renderSponsoring();
+  showToast('✅ Solde vérifié!');
+}
+function deleteLastVerif(){
+  const {c}=_verifFind(document.getElementById('verifCarteId').value); if(!c||!(c.verifs||[]).length) return;
+  if(!confirm('Supprimer la dernière vérification ?')) return;
+  c.verifs=c.verifs.slice(0,-1);
+  save(); closeVerifModal(); renderFournTab(); renderFournList(); refreshFournSelects();
+  if(document.getElementById('sponsoringList')) renderSponsoring();
+  showToast('✅ Vérification supprimée');
+}
+
+// Affiche le champ "Montant débité (€/$)" seulement si la carte choisie a une devise
+function updateDeviseField(selId,wrapId,labelId){
+  const sel=document.getElementById(selId), wrap=document.getElementById(wrapId);
+  if(!sel||!wrap) return;
+  const c=allCartes().find(x=>x.id===sel.value);
+  if(c&&c.devise){
+    wrap.style.display='';
+    const lb=document.getElementById(labelId); if(lb) lb.textContent='Montant débité ('+devSym(c)+')';
+  } else {
+    wrap.style.display='none';
+    const inp=wrap.querySelector('input'); if(inp) inp.value='';
+  }
+}
+function fillCarteSelect(selId,current){
+  const sel=document.getElementById(selId); if(!sel) return;
+  const cur=(current!==undefined)?current:sel.value;
+  sel.innerHTML='<option value="">— Carte —</option>';
+  allCartes().forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.fournNom+' · '+c.label+carteResteTxt(c);sel.appendChild(o);});
+  sel.value=cur;
+}
+
+// ── MODIFIER ACHAT ─────────────────────────────────────────────────────────
+function openEditAchat(id){
+  const a=achats.find(x=>x.id===id); if(!a) return;
+  const set=(k,v)=>{const e=document.getElementById(k); if(e) e.value=(v===undefined||v===null)?'':v;};
+  set('eaId',a.id); set('eaDate',a.date); set('eaProduit',a.produit); set('eaModel',a.model);
+  set('eaQty',a.qty); set('eaPrix',a.prix); set('eaLivraison',a.livraison); set('eaNotes',a.notes);
+  const fs=document.getElementById('eaFourn');
+  fs.innerHTML='<option value="">— Fournisseur —</option>';
+  fourns.forEach(f=>{const o=document.createElement('option');o.value=f.id;o.textContent=f.nom;fs.appendChild(o);});
+  const fObj=fourns.find(x=>x.id===a.fourn||x.nom===a.fourn)||fourns.find(f=>(f.cartes||[]).some(c=>c.id===a.carteId));
+  fs.value=fObj?fObj.id:'';
+  document.getElementById('eaCarte').innerHTML='<option value="">— Carte —</option>';
+  filterCartesByFourn(fs.value,'eaCarte');
+  document.getElementById('eaCarte').value=a.carteId||'';
+  updateDeviseField('eaCarte','eaDeviseWrap','eaDeviseLabel');
+  set('eaMontantDevise',a.montantDevise||'');
+  document.getElementById('editAchatModal').classList.add('open');
+}
+function closeEditAchat(){ document.getElementById('editAchatModal').classList.remove('open'); }
+function saveEditAchat(){
+  const id=document.getElementById('eaId').value;
+  const idx=achats.findIndex(x=>String(x.id)===String(id)); if(idx===-1) return;
+  const g=k=>document.getElementById(k).value;
+  const produit=g('eaProduit').trim();
+  const qty=parseFloat(g('eaQty'))||1;
+  const prix=parseFloat(g('eaPrix'))||0;
+  const livraison=parseFloat(g('eaLivraison'))||0;
+  if(!produit||!prix){showToast('⚠️ Produit et Prix obligatoires!',true);return;}
+  const carteId=g('eaCarte');
+  const montantDevise=carteId?(parseFloat(g('eaMontantDevise'))||0):0;
+  achats[idx]={...achats[idx],date:g('eaDate'),produit,model:g('eaModel').trim(),qty,prix,livraison,coutTotal:qty*prix+livraison,fourn:g('eaFourn'),carteId,notes:g('eaNotes').trim(),montantDevise};
+  saveAchats(); renderAchats(); updateKPIs(); closeEditAchat();
+  showToast('✅ Achat modifié!');
+}
+
+// ── SPONSORING : ajout / affichage / modification ─────────────────────────
 function submitSponsoring(){
   const d=document.getElementById('spnDate').value || localDateStr(new Date());
   const m=parseFloat(document.getElementById('spnMontant').value);
   const n=document.getElementById('spnNote').value.trim();
+  const carteId=document.getElementById('spnCarte').value||'';
+  const md=carteId?(parseFloat(document.getElementById('spnMontantDevise').value)||0):0;
   if(!m || m<=0){ if(typeof showToast==='function') showToast('⚠️ Entrez un montant valide',true); return; }
-  addSponsoring(d,m,n);
+  addSponsoring(d,m,n,carteId,md);
   document.getElementById('spnDate').value='';
   document.getElementById('spnMontant').value='';
   document.getElementById('spnNote').value='';
+  document.getElementById('spnCarte').value='';
+  document.getElementById('spnMontantDevise').value='';
   renderSponsoring();
   updateTodayCard();
 }
@@ -3378,23 +3629,54 @@ function renderSponsoring(){
   const totalEl=document.getElementById('sponsoringTotalEl');
   const listEl=document.getElementById('sponsoringList');
   if(!totalEl||!listEl) return;
+  fillCarteSelect('spnCarte');
+  updateDeviseField('spnCarte','spnDeviseWrap','spnDeviseLabel');
   const total=sponsoring.reduce((a,s)=>a+s.montant,0);
   totalEl.textContent=fmt(total);
   if(!sponsoring.length){
     listEl.innerHTML='<div class="empty"><div class="empty-icon">📢</div><div class="empty-text">Aucune dépense sponsoring.</div></div>';
     return;
   }
-  listEl.innerHTML=[...sponsoring].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(s=>`
-    <div class="sale-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+  listEl.innerHTML=[...sponsoring].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(s=>{
+    const c=allCartes().find(x=>x.id===s.carteId);
+    const dv=(s.montantDevise&&c&&c.devise)?' · −'+(+s.montantDevise).toFixed(2)+' '+devSym(c):'';
+    const cTag=c?`<div style="font-size:11px;color:#38bdf8;margin-top:2px">💳 ${c.label}${dv}</div>`:'';
+    return `<div class="sale-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
       <div>
         <div style="font-weight:700;font-size:14px">${s.date||'—'}</div>
         <div style="font-size:12px;color:var(--muted)">${s.note?s.note:'—'}</div>
+        ${cTag}
       </div>
-      <div style="display:flex;align-items:center;gap:10px">
+      <div style="display:flex;align-items:center;gap:8px">
         <div style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--red)">-${fmt(s.montant)}</div>
+        <button onclick="openEditSpn('${s.id}')" style="background:none;border:none;color:var(--accent);font-size:17px;cursor:pointer;padding:4px">✏️</button>
         <button onclick="if(confirm('Supprimer cette dépense ?')){deleteSponsoring('${s.id}');renderSponsoring();updateTodayCard();}" style="background:none;border:none;color:var(--red);font-size:18px;cursor:pointer;padding:4px">🗑️</button>
       </div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
+}
+function openEditSpn(id){
+  const s=sponsoring.find(x=>x.id===id); if(!s) return;
+  document.getElementById('esId').value=s.id;
+  document.getElementById('esDate').value=s.date||'';
+  document.getElementById('esMontant').value=s.montant||'';
+  document.getElementById('esNote').value=s.note||'';
+  fillCarteSelect('esCarte',s.carteId||'');
+  updateDeviseField('esCarte','esDeviseWrap','esDeviseLabel');
+  document.getElementById('esMontantDevise').value=s.montantDevise||'';
+  document.getElementById('editSpnModal').classList.add('open');
+}
+function closeEditSpn(){ document.getElementById('editSpnModal').classList.remove('open'); }
+function saveEditSpn(){
+  const id=document.getElementById('esId').value;
+  const idx=sponsoring.findIndex(x=>String(x.id)===String(id)); if(idx===-1) return;
+  const montant=parseFloat(document.getElementById('esMontant').value)||0;
+  if(montant<=0){showToast('⚠️ Entrez un montant valide',true);return;}
+  const carteId=document.getElementById('esCarte').value||'';
+  const montantDevise=carteId?(parseFloat(document.getElementById('esMontantDevise').value)||0):0;
+  sponsoring[idx]={...sponsoring[idx],date:document.getElementById('esDate').value||sponsoring[idx].date,montant,note:document.getElementById('esNote').value.trim(),carteId,montantDevise};
+  saveSponsoring(); renderSponsoring(); updateTodayCard(); updateKPIs(); closeEditSpn();
+  showToast('✅ Dépense modifiée!');
 }
 
 function addAchat(){
@@ -3409,10 +3691,12 @@ function addAchat(){
   const notes=document.getElementById('aNotes').value.trim();
   if(!produit||!prix){showToast('⚠️ Produit et Prix obligatoires!',true);return;}
   const coutTotal=qty*prix+livraison;
-  achats.unshift({id:Date.now(),date,produit,model,qty,prix,livraison,coutTotal,fourn,carteId,notes});
+  const montantDevise=carteId?(parseFloat(document.getElementById('aMontantDevise')?.value)||0):0;
+  achats.unshift({id:Date.now(),date,produit,model,qty,prix,livraison,coutTotal,fourn,carteId,notes,montantDevise});
   saveAchats();
   ['aProduit','aModel','aLivraison','aNotes','aQty','aPrix'].forEach(i=>document.getElementById(i).value='');
   document.getElementById('aFourn').value=''; document.getElementById('aCarte').value='';
+  { const _md=document.getElementById('aMontantDevise'); if(_md) _md.value=''; updateDeviseField('aCarte','aDeviseWrap','aDeviseLabel'); }
   document.getElementById('aDate').value=new Date().toISOString().split('T')[0];
   renderAchats();
   const btn=document.querySelector('#tab-achats .btn-add');
@@ -3450,7 +3734,7 @@ function renderAchats(){
         ${a.model?`<span class="tag">📱 ${a.model}</span>`:''}
         <span class="tag">x${a.qty} u</span>
         ${fNom?`<span class="tag fourn">🧑‍💼 ${fNom}</span>`:''}
-        ${carteObj?`<span class="tag carte">💳 ${carteObj.label}</span>`:''}
+        ${carteObj?`<span class="tag carte">💳 ${carteObj.label}${(a.montantDevise&&carteObj.devise)?` · −${(+a.montantDevise).toFixed(2)} ${devSym(carteObj)}`:''}</span>`:''}
         ${a.notes?`<span class="tag">📝 ${a.notes}</span>`:''}
       </div>
       <div class="sale-nums">
@@ -3459,6 +3743,7 @@ function renderAchats(){
         <div class="num-item"><div class="num-label">Livraison</div><div class="num-val" style="color:var(--muted)">${fmt(a.livraison)}</div></div>
       </div>
       <div class="sale-actions">
+        <button class="btn-edit-card" onclick="openEditAchat(${a.id})">✏️ Modifier</button>
         <button class="btn-del-card" onclick="deleteAchat(${a.id})">🗑️ Supprimer</button>
       </div>
     </div>`;
@@ -4300,8 +4585,10 @@ function filterCartesByFourn(fournId,selectId){
   const cur=sel.value;
   sel.innerHTML='<option value="">— Carte —</option>';
   const f=fourns.find(x=>x.id===fournId||x.nom===fournId);
-  if(f) f.cartes.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=`${c.label} · ${fmt(c.montant)}`;sel.appendChild(o);});
+  if(f) f.cartes.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=`${c.label} · ${fmt(c.montant)}${carteResteTxt(c)}`;sel.appendChild(o);});
   sel.value=cur;
+  if(selectId==='aCarte') updateDeviseField('aCarte','aDeviseWrap','aDeviseLabel');
+  if(selectId==='eaCarte') updateDeviseField('eaCarte','eaDeviseWrap','eaDeviseLabel');
 }
 
 // ── SORT & FILTER ──────────────────────────────────────────────────────────
@@ -6608,6 +6895,7 @@ function renderFournTab(){
             <button onclick="deleteCarte('${f.id}','${c.id}')" style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);color:var(--red);width:34px;height:34px;border-radius:8px;cursor:pointer;font-size:16px">✕</button>
           </div>
         </div>
+        ${carteSoldeHTML(c,false)}
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px">
           <div style="text-align:center;background:var(--surface2);border-radius:10px;padding:10px 6px">
             <div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Montant</div>
@@ -6819,6 +7107,7 @@ function renderFournList(){
             <button onclick="deleteCarte('${f.id}','${c.id}')" style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);color:var(--red);width:26px;height:26px;border-radius:7px;cursor:pointer;font-size:13px">✕</button>
           </div>
         </div>
+        ${carteSoldeHTML(c,true)}
         <div style="display:flex;justify-content:space-between;font-size:11px;margin:5px 0 3px">
           <span style="color:var(--green)">Revenu: ${fmt(revenu)}</span>
           <span style="color:${aRec>0?'var(--red)':'var(--green)'}">
@@ -6913,6 +7202,8 @@ function openCarteModal(fournId){
   document.getElementById('carteLabel').value='';
   document.getElementById('carteMontant').value='';
   document.getElementById('carteDate').value=new Date().toISOString().split('T')[0];
+  document.getElementById('carteDevise').value='';
+  document.getElementById('carteSolde').value='';
   document.getElementById('carteModal').classList.add('open');
 }
 function closeCarteModal(){document.getElementById('carteModal').classList.remove('open');}
@@ -6921,9 +7212,12 @@ function saveCarte(){
   const label=document.getElementById('carteLabel').value.trim();
   const montant=parseFloat(document.getElementById('carteMontant').value)||0;
   const date=document.getElementById('carteDate').value;
+  const devise=document.getElementById('carteDevise').value;
+  const solde=parseFloat(document.getElementById('carteSolde').value)||0;
   if(!label||!montant){showToast('⚠️ Label et Montant obligatoires!',true);return;}
+  if(solde>0&&!devise){showToast('⚠️ Choisis la devise de la carte',true);return;}
   const f=fourns.find(x=>x.id===fournId); if(!f) return;
-  f.cartes.push({id:uid(),label,montant,date});
+  f.cartes.push({id:uid(),label,montant,date,devise,solde});
   save(); renderFournList(); refreshFournSelects(); closeCarteModal();
   showToast('✅ Carte ajoutée!');
 }
@@ -6935,6 +7229,8 @@ function openEditCarteModal(fournId,carteId){
   document.getElementById('editCarteLabel').value=c.label||'';
   document.getElementById('editCarteMontant').value=c.montant||'';
   document.getElementById('editCarteDate').value=c.date||'';
+  document.getElementById('editCarteDevise').value=c.devise||'';
+  document.getElementById('editCarteSolde').value=c.solde||'';
   document.getElementById('editCarteModal').classList.add('open');
 }
 function closeEditCarteModal(){document.getElementById('editCarteModal').classList.remove('open');}
@@ -6944,10 +7240,13 @@ function saveEditCarte(){
   const label=document.getElementById('editCarteLabel').value.trim();
   const montant=parseFloat(document.getElementById('editCarteMontant').value)||0;
   const date=document.getElementById('editCarteDate').value;
+  const devise=document.getElementById('editCarteDevise').value;
+  const solde=parseFloat(document.getElementById('editCarteSolde').value)||0;
   if(!label||!montant){showToast('⚠️ Label et Montant obligatoires!',true);return;}
+  if(solde>0&&!devise){showToast('⚠️ Choisis la devise de la carte',true);return;}
   const f=fourns.find(x=>x.id===fournId); if(!f) return;
   const ci=f.cartes.findIndex(x=>x.id===carteId); if(ci===-1) return;
-  f.cartes[ci]={...f.cartes[ci],label,montant,date};
+  f.cartes[ci]={...f.cartes[ci],label,montant,date,devise,solde};
   save(); renderFournList(); refreshFournSelects(); closeEditCarteModal(); updateKPIs();
   showToast('✅ Carte modifiée!');
 }
