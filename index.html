@@ -1408,6 +1408,7 @@ mark.hl{background:rgba(255,122,0,.3);border-radius:3px;color:inherit}
       <button class="sort-btn" onclick="setSort('oldest',this)">📅 Ancien</button>
       <button class="sort-btn" onclick="setSort('benef',this)">💰 Bénéfice</button>
       <button class="sort-btn" id="btnFilterAttente" onclick="toggleAttenteFilter(this)">🟡 En attente <span id="attenteCount" style="background:rgba(245,158,11,.25);border-radius:10px;padding:1px 6px;font-size:11px;margin-left:2px">0</span></button>
+      <button class="sort-btn" id="btnFilterSponsor" onclick="toggleSponsorFilter(this)">📢 Sponsorisé <span id="sponsorCount" style="background:rgba(167,139,250,.25);border-radius:10px;padding:1px 6px;font-size:11px;margin-left:2px">0</span></button>
       <button class="sort-btn" id="btnCompactMode" onclick="toggleCompactMode(this)" title="Masquer les détails secondaires">👁️ Compact</button>
     </div>
   </div>
@@ -2534,7 +2535,7 @@ if(fourns.length && typeof fourns[0]==='string'){
   fourns=fourns.map(f=>({id:uid(),nom:f,cartes:[]}));
 }
 
-let currentSort='newest', editingId=null, currentPage=1, filterAttente=false;
+let currentSort='newest', editingId=null, currentPage=1, filterAttente=false, filterSponsor=false;
 const DRIVE_URL_KEY='flousFlowDriveUrl';
 const PREFILLED_URL='https://script.google.com/macros/s/AKfycbyDGTL7k2TP8-966BxgN1M-jBfe6rr9DGo7I2xdL5av-VEdlIUBT0gJ_06vJgTztWWrjA/exec';
 
@@ -4620,6 +4621,8 @@ function resetFilters(){
   ['filterFourn','filterCarte','filterVille','filterModel','filterCategorie'].forEach(id=>{const el=document.getElementById(id);if(el) el.value='';});
   ['filterDateFrom','filterDateTo','filterBenefMin','filterBenefMax'].forEach(id=>{const el=document.getElementById(id);if(el) el.value='';});
   document.querySelectorAll('#smartDateChips .chip-date').forEach(c=>c.classList.remove('active'));
+  filterSponsor=false;
+  const _bs=document.getElementById('btnFilterSponsor'); if(_bs) _bs.classList.remove('active');
   renderSales();
 }
 
@@ -4703,13 +4706,15 @@ function getFiltered(){
     const matchTo=!filterTo||s.date<=filterTo;
     const matchBenefMin=filterBenefMin===null||benef>=filterBenefMin;
     const matchBenefMax=filterBenefMax===null||benef<=filterBenefMax;
-    return matchQ&&matchCarte&&matchFourn&&matchVille&&matchModel&&matchCategorie&&matchFrom&&matchTo&&matchBenefMin&&matchBenefMax&&(!filterAttente||s.status==='attente');
+    return matchQ&&matchCarte&&matchFourn&&matchVille&&matchModel&&matchCategorie&&matchFrom&&matchTo&&matchBenefMin&&matchBenefMax&&(!filterAttente||s.status==='attente')&&(!filterSponsor||s.source==='sponsoring');
   });
 
   // Mettre à jour le compteur En attente
   const attenteCount=sales.filter(s=>s.status==='attente').length;
   const countEl=document.getElementById('attenteCount');
   if(countEl) countEl.textContent=attenteCount;
+  const sponsorCountEl=document.getElementById('sponsorCount');
+  if(sponsorCountEl) sponsorCountEl.textContent=sales.filter(s=>s.source==='sponsoring').length;
 
   // Afficher résumé
   const infoEl=document.getElementById('filterInfo');
@@ -4791,6 +4796,13 @@ function cardHTML(s,q='',delay=0){
 }
 
 // ── SORT ───────────────────────────────────────────────────────────────────
+function toggleSponsorFilter(btn){
+  filterSponsor=!filterSponsor;
+  btn.classList.toggle('active', filterSponsor);
+  currentPage=1;
+  renderSales();
+}
+
 function toggleAttenteFilter(btn){
   filterAttente=!filterAttente;
   btn.classList.toggle('active', filterAttente);
@@ -4800,7 +4812,7 @@ function toggleAttenteFilter(btn){
 
 function setSort(mode,btn){
   currentSort=mode; currentPage=1;
-  document.querySelectorAll('.sort-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.sort-btn[onclick^="setSort("]').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   renderSales();
 }
