@@ -1721,6 +1721,7 @@ mark.hl{background:rgba(255,122,0,.3);border-radius:3px;color:inherit}
 
 <!-- FOURNISSEURS -->
 <div class="section" id="tab-fournisseurs">
+  <div id="fournRanking"></div>
   <div class="form-card">
     <div class="form-title">🧑‍💼 Fournisseurs & Cartes</div>
     <div id="fournTabList" style="display:flex;flex-direction:column;gap:12px"></div>
@@ -6876,9 +6877,81 @@ function markPartagePaid(saleId,amount){
 }
 
 
+// ── CLASSEMENT FOURNISSEURS ────────────────────────────────────────────────
+var fournRankSort='benef'; // var : évite l'erreur d'initialisation si renderFournTab est appelé au démarrage
+function fournStats(f){
+  const cartes=f.cartes||[];
+  let investi=0, revenu=0, envoi=0, benef=0;
+  cartes.forEach(c=>{
+    investi+=c.montant||0;
+    sales.filter(s=>s.carteId===c.id).forEach(s=>{
+      revenu+=s.revenu||0; envoi+=s.envoi||0; benef+=benefNet(s);
+    });
+  });
+  const netRev=revenu-envoi;
+  return {id:f.id,nom:f.nom,nbCartes:cartes.length,investi,revenu,envoi,netRev,benef,
+          aRecuperer:investi-netRev, roi:investi>0?benef/investi*100:0};
+}
+function setFournRankSort(mode){ fournRankSort=mode; renderFournRanking(); }
+function renderFournRanking(){
+  const el=document.getElementById('fournRanking'); if(!el) return;
+  const list=fourns.filter(f=>(f.cartes||[]).length>0).map(fournStats);
+  if(!list.length){ el.innerHTML=''; return; }
+  const cur=fournRankSort||'benef';
+  const key=cur==='roi'?'roi':cur==='investi'?'investi':'benef';
+  list.sort((a,b)=>b[key]-a[key]);
+  const maxV=Math.max(...list.map(x=>Math.abs(x[key])),1);
+  const medals=['🥇','🥈','🥉'];
+  const chip=(m,label)=>`<button onclick="setFournRankSort('${m}')" style="padding:7px 14px;border-radius:20px;border:1px solid ${cur===m?'var(--accent)':'var(--border)'};background:${cur===m?'var(--accent)':'var(--surface2)'};color:${cur===m?'#fff':'var(--muted)'};font-size:12px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif">${label}</button>`;
+  const rows=list.map((x,i)=>{
+    const ok=x.aRecuperer<=0;
+    const barW=Math.max(3,Math.abs(x[key])/maxV*100);
+    const barCol=x[key]>=0?'var(--green)':'var(--red)';
+    const roiCol=x.roi>0?'var(--green)':x.roi<0?'var(--red)':'var(--muted)';
+    return `<div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-top:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div style="font-size:16px;font-weight:700">${medals[i]||('#'+(i+1))} ${x.nom}</div>
+        <div style="font-size:11px;color:var(--muted)">${x.nbCartes} carte${x.nbCartes>1?'s':''}</div>
+      </div>
+      <div style="height:6px;background:var(--border);border-radius:4px;overflow:hidden;margin:8px 0">
+        <div style="height:100%;width:${barW}%;background:${barCol};border-radius:4px"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div style="background:var(--surface2);border-radius:10px;padding:8px 10px">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase">Investi</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--accent)">${fmt(x.investi)}</div>
+        </div>
+        <div style="background:var(--surface2);border-radius:10px;padding:8px 10px">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase">${ok?'Capital récupéré ✅':'À récupérer'}</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:${ok?'var(--green)':'var(--red)'}">${ok?'+'+fmt(Math.abs(x.aRecuperer)):fmt(x.aRecuperer)}</div>
+        </div>
+        <div style="background:var(--surface2);border-radius:10px;padding:8px 10px">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase">Bénéfice</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:${x.benef>=0?'var(--green)':'var(--red)'}">${fmt(x.benef)}</div>
+        </div>
+        <div style="background:var(--surface2);border-radius:10px;padding:8px 10px">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase">ROI</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:${roiCol}">${x.roi>=0?'+':''}${x.roi.toFixed(1)}%</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  const tInv=list.reduce((a,x)=>a+x.investi,0), tBen=list.reduce((a,x)=>a+x.benef,0);
+  el.innerHTML=`<div class="form-card" style="margin-bottom:14px">
+    <div class="form-title">🏆 Classement Fournisseurs</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${chip('benef','💰 Bénéfice')}${chip('roi','📈 ROI')}${chip('investi','💳 Investi')}</div>
+    ${rows}
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
+      <span>Total investi: <b style="color:var(--accent)">${fmt(tInv)}</b></span>
+      <span>Total bénéfice: <b style="color:${tBen>=0?'var(--green)':'var(--red)'}">${fmt(tBen)}</b></span>
+    </div>
+  </div>`;
+}
+
 function renderFournTab(){
   const cf=document.getElementById('fournTabList');
   if(!cf) return;
+  renderFournRanking();
   if(!fourns.length){cf.innerHTML='<div class="empty"><div class="empty-icon">🧑‍💼</div><div class="empty-text">Aucun fournisseur.</div></div>';return;}
   cf.innerHTML=fourns.map(f=>{
     const cartesHTML=f.cartes.map(c=>{
