@@ -7397,7 +7397,7 @@ const CITY_COORDS={
   'Ghardimaou':[36.4500,8.4333],'Nefza':[37.0167,9.0333],'Balta':[36.5500,9.1167],
   'Kef':[36.1740,8.7050],'El Kef':[36.1740,8.7050],'Al-Kaf':[36.1740,8.7050],
   'Le Kef':[36.1740,8.7050],'Nebeur':[36.4500,8.8000],'Sakiet Sidi Youssef':[36.2237,8.3561],
-  'Dahmani':[35.9500,8.8333],'Kalaat Khasba':[35.7833,8.6500],'Tajerouine':[35.8833,8.5500],
+  'Dahmani':[35.9500,8.8333],'Kalaat Khasba':[35.7833,8.6500],'Tajerouine':[35.8833,8.5500],'Jerissa':[35.84663,8.6353104],
   'Siliana':[36.0853,9.3704],'Bargou':[36.0667,9.5000],'Kesra':[35.8000,9.3667],
   'Rohia':[35.7167,9.2500],'Makthar':[35.8583,9.2000],'Testour':[36.5500,9.4500],
   'Medjez El Bab':[36.6500,9.6167],'Dougga':[36.4228,9.2194],
@@ -7476,7 +7476,7 @@ const CITY_GOVERNORATE={
   'Jendouba':'Jendouba','Tabarka':'Jendouba','Ain Draham':'Jendouba','Fernana':'Jendouba',
   'Bou Salem':'Jendouba','Ghardimaou':'Jendouba',
   'Kef':'Kef','El Kef':'Kef','Al-Kaf':'Kef','Le Kef':'Kef','Nebeur':'Kef','Sakiet Sidi Youssef':'Kef',
-  'Dahmani':'Kef','Kalaat Khasba':'Kef','Tajerouine':'Kef',
+  'Dahmani':'Kef','Kalaat Khasba':'Kef','Tajerouine':'Kef','Jerissa':'Kef',
   'Siliana':'Siliana','Bargou':'Siliana','Kesra':'Siliana','Rohia':'Siliana','Makthar':'Siliana',
   'Sousse':'Sousse','Kalaa Kebira':'Sousse','Kalaa Srira':'Sousse','Msaken':'Sousse',
   'Hammam Sousse':'Sousse','Akouda':'Sousse','Enfidha':'Sousse','Hergla':'Sousse',
@@ -7805,9 +7805,24 @@ function showToast(msg,err=false){
 }
 
 // Export JSON — sauvegarde la date
+// Sauvegarde complète : utilisée par l'export JSON et par la sync Gist
+function backupObject(){
+  return {version:3,exportDate:new Date().toISOString(),sales,fourns,achats,sponsoring,stockItems,clients,commandes,commandesArchive,partenaireDeals,
+          partagePayments:(typeof partagePayments!=='undefined'?partagePayments:[])};
+}
+// Restaure les jeux de données récents ET les enregistre dans le téléphone (import "remplacer" et Gist)
+function applyBackupExtras(data){
+  if(data.sponsoring) sponsoring=data.sponsoring;
+  if(data.commandes) commandes=data.commandes;
+  if(data.commandesArchive) commandesArchive=data.commandesArchive;
+  if(data.partenaireDeals) partenaireDeals=data.partenaireDeals;
+  if(data.partagePayments) partagePayments=data.partagePayments;
+  saveAchats(); saveSponsoring(); saveCommandes(); saveCommandesArchive(); savePartenaire(); savePartagePayments();
+}
+
 function exportJSON(){
   if(!sales.length){showToast('⚠️ Aucune vente!',true);return;}
-  const blob=new Blob([JSON.stringify({version:2,exportDate:new Date().toISOString(),sales,fourns,achats,stockItems,clients},null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify(backupObject(),null,2)],{type:'application/json'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
   a.download=`megastore-${new Date().toISOString().split('T')[0]}.json`;
@@ -8150,7 +8165,10 @@ function importData(event){
         if(data.achats) achats=data.achats;
         if(data.stockItems){ stockItems=data.stockItems; saveStock(); }
         if(data.clients){ clients=data.clients; saveClients(); }
+        applyBackupExtras(data);
         save(); updateKPIs(); renderSales(); refreshFournSelects(); refreshStockModelList();
+        if(typeof renderCommandes==='function') renderCommandes();
+        if(typeof renderSponsoring==='function') renderSponsoring();
         showToast(`✅ ${sales.length} vente(s) importée(s)!`);
 
       } else {
@@ -8165,17 +8183,33 @@ function importData(event){
         const newClients=(data.clients||[]).filter(c=>!existingClientIds.has(c.id));
         const existingFournIds=new Set(fourns.map(f=>f.id));
         const newFourns=(data.fourns||[]).filter(f=>!existingFournIds.has(f.id));
+        const newById=(cur,inc)=>{ const ids=new Set((cur||[]).map(x=>String(x.id))); return (inc||[]).filter(x=>!ids.has(String(x.id))); };
+        const newSpn=newById(sponsoring,data.sponsoring);
+        const newCmd=newById(commandes,data.commandes);
+        const newCmdA=newById(commandesArchive,data.commandesArchive);
+        const newDeals=newById(partenaireDeals,data.partenaireDeals);
+        const payKey=p=>p.saleId+'|'+p.amount+'|'+p.date;
+        const payKeys=new Set((typeof partagePayments!=='undefined'?partagePayments:[]).map(payKey));
+        const newPays=(data.partagePayments||[]).filter(p=>!payKeys.has(payKey(p)));
 
-        if(!confirm(`Fusionner ?\n+${newSales.length} vente(s)  +${newAchats.length} achat(s)  +${newFourns.length} fourn.  +${newClients.length} client(s)\n(doublons ignorés)`)) return;
+        if(!confirm(`Fusionner ?\n+${newSales.length} vente(s)  +${newAchats.length} achat(s)  +${newFourns.length} fourn.  +${newClients.length} client(s)\n+${newSpn.length} sponsoring  +${newCmd.length+newCmdA.length} commande(s)\n(doublons ignorés)`)) return;
 
         sales=[...sales,...newSales];
         achats=[...achats,...newAchats];
         stockItems=[...stockItems,...newStock];
         clients=[...clients,...newClients];
         fourns=[...fourns,...newFourns];
+        sponsoring=[...sponsoring,...newSpn];
+        commandes=[...commandes,...newCmd];
+        commandesArchive=[...commandesArchive,...newCmdA];
+        partenaireDeals=[...partenaireDeals,...newDeals];
+        if(newPays.length) partagePayments=[...partagePayments,...newPays];
 
         saveAchats(); saveStock(); saveClients();
+        saveSponsoring(); saveCommandes(); saveCommandesArchive(); savePartenaire(); savePartagePayments();
         save(); updateKPIs(); renderSales(); refreshFournSelects(); refreshStockModelList();
+        if(typeof renderCommandes==='function') renderCommandes();
+        if(typeof renderSponsoring==='function') renderSponsoring();
         showToast(`✅ Fusion: +${newSales.length} vente(s) ajoutée(s)!`);
       }
     } catch(err){showToast('❌ Fichier invalide!',true);}
@@ -8228,7 +8262,7 @@ function gistUpdateLink(){
   else lnk.style.display='none';
 }
 function gistBuildPayload(){
-  return JSON.stringify({version:2,exportDate:new Date().toISOString(),sales,fourns,achats,stockItems,clients},null,2);
+  return JSON.stringify(backupObject(),null,2);
 }
 
 function setSyncStatusDot(state){
@@ -8309,8 +8343,10 @@ async function gistPull(){
     if(data.achats) achats=data.achats;
     if(data.stockItems){stockItems=data.stockItems;saveStock();}
     if(data.clients){clients=data.clients;saveClients();}
-    if(data.partagePayments){partagePayments=data.partagePayments;savePartagePayments();}
+    applyBackupExtras(data);
     save(); updateKPIs(); renderSales(); refreshFournSelects(); refreshStockModelList();
+    if(typeof renderCommandes==='function') renderCommandes();
+    if(typeof renderSponsoring==='function') renderSponsoring();
     localStorage.setItem(GIST_LAST_PULL, Date.now().toString());
     const dp=new Date().toLocaleString('fr-TN');
     gistSetStatus(`✅ ${sales.length} ventes importées depuis le Gist!\n📅 ${dp}`,'ok');
